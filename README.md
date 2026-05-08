@@ -2,8 +2,7 @@
 
 > Dự án NRO nextjs/golang của **jukaza / Phạm Thắng** với mục đích học tập nghiên cứu. Viết lại toàn bộ game gốc theo hướng hiện đại hơn
 
-`nrovoz` là workspace tổng hợp cho một hệ thống game online kiểu Ngọc Rồng, gồm client game Java/LibGDX, web Next.js, admin CMS, API Gateway, các microservice NestJS, realtime game service bằng Go và bộ hạ tầng Docker/Nginx. Source này đã được tách lại thành dự án của jukaza, không còn phụ thuộc vào metadata Git cũ của chủ dự án trước.
-
+`nrovoz` là workspace tổng hợp cho một hệ thống game online kiểu Ngọc Rồng, gồm client game Java/LibGDX, web Next.js, admin CMS, API Gateway, các microservice NestJS, realtime game service bằng Go và bộ hạ tầng Docker/Nginx
 ## Tổng Quan
 
 | Hạng mục | Công nghệ chính | Vai trò |
