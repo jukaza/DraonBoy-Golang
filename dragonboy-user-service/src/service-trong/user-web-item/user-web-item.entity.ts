@@ -1,0 +1,25 @@
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn,CreateDateColumn, UpdateDateColumn, Index } from 'typeorm';
+import { User_Entity } from 'src/service-trong/user/user.entity';
+
+@Entity('users-web-item')
+export class User_Web_Item {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({type: 'bigint', nullable: true })
+  item_id: number;
+
+  @Column({type: 'bigint', nullable: true })
+  price: number;
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  // InnoDB tự đánh index
+  @ManyToOne(() => User_Entity, user => user.danhSachVatPhamWeb, { nullable: false })
+  @JoinColumn({ name: 'userId' })
+  user: User_Entity;
+}

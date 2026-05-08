@@ -1,0 +1,374 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { IsBoolean, IsEnum, IsInt, IsNumber, IsString } from 'class-validator';
+import { NpcSpawn } from 'proto/game-data.pb';
+
+export enum LoaiNPC {
+  NGUOI   = 'NGUOI',
+  CAYDAU  = 'CAYDAU',
+  RUONGDO = 'RUONGDO',
+  DUIGA   = 'DUIGA',
+}
+
+// ===== MAP BASE =====
+
+export class MapBaseDto {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 'Nhà Gôhan' })
+  @IsString()
+  ten: string;
+}
+
+export class GetAllMapResponseDto {
+  @ApiProperty({ type: () => [MapBaseDto] })
+  maps: MapBaseDto[];
+}
+
+export class ThemMapRequestDto {
+  @ApiProperty({ example: 'Nhà Gôhan', description: 'Tên map mới' })
+  @IsString()
+  ten: string;
+}
+
+export class SuaMapRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của map cần sửa' })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 'Đồi Hoa Cúc', description: 'Tên mới' })
+  @IsString()
+  ten: string;
+}
+
+export class XoaMapRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của map cần xóa' })
+  @Type(() => Number)
+  @IsInt()
+  id: number;
+}
+
+// ===== NPC BASE =====
+
+export class NpcBaseDto {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 'admin_jukaza' })
+  @IsString()
+  ten: string;
+
+  @ApiProperty({ example: LoaiNPC.NGUOI, enum: LoaiNPC })
+  @IsEnum(LoaiNPC)
+  loai: string;
+}
+
+export class GetAllNpcBaseResponseDto {
+  @ApiProperty({ type: () => [NpcBaseDto] })
+  npcs: NpcBaseDto[];
+}
+
+export class ThemNpcBaseRequestDto {
+  @ApiProperty({ example: 'admin_jukaza', description: 'Tên NPC mới' })
+  @IsString()
+  ten: string;
+
+  @ApiProperty({ example: LoaiNPC.NGUOI, enum: LoaiNPC, description: 'Loại NPC' })
+  @IsEnum(LoaiNPC)
+  loai: string;
+}
+
+export class SuaNpcBaseRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của NPC base cần sửa' })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 'Thợ Săn', description: 'Tên mới' })
+  @IsString()
+  ten: string;
+
+  @ApiProperty({ example: LoaiNPC.NGUOI, enum: LoaiNPC, description: 'Loại mới' })
+  @IsEnum(LoaiNPC)
+  loai: string;
+}
+
+export class XoaNpcBaseRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của NPC base cần xóa' })
+  @Type(() => Number)
+  @IsInt()
+  id: number;
+}
+
+// ===== NPC SPAWN =====
+
+export class NpcSpawnDto implements NpcSpawn {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 2 })
+  @IsInt()
+  npc_base_id: number;
+
+  @ApiProperty({ example: 'admin_jukaza' })
+  @IsString()
+  ten_npc: string;
+
+  @ApiProperty({ example: LoaiNPC.NGUOI, enum: LoaiNPC })
+  @IsEnum(LoaiNPC)
+  loai_npc: string;
+
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  map_id: number;
+
+  @ApiProperty({ example: 'Nhà Gôhan' })
+  @IsString()
+  ten_map: string;
+
+  @ApiProperty({ example: 12.5 })
+  @IsNumber()
+  x: number;
+
+  @ApiProperty({ example: 7.3 })
+  @IsNumber()
+  y: number;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  is_active: boolean;
+}
+
+export class GetNpcTheoMapRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của map cần lấy danh sách NPC' })
+  @Type(() => Number)
+  @IsInt()
+  map_id: number;
+}
+
+export class GetNpcTheoMapResponseDto {
+  @ApiProperty({ type: () => [NpcSpawnDto] })
+  npcs: NpcSpawnDto[];
+}
+
+export class ThemNpcSpawnRequestDto {
+  @ApiProperty({ example: 2, description: 'ID của NPC base' })
+  @IsInt()
+  npc_base_id: number;
+
+  @ApiProperty({ example: 1, description: 'ID của map' })
+  @IsInt()
+  map_id: number;
+
+  @ApiProperty({ example: 12.5, description: 'Tọa độ X' })
+  @IsNumber()
+  x: number;
+
+  @ApiProperty({ example: 7.3, description: 'Tọa độ Y' })
+  @IsNumber()
+  y: number;
+
+  @ApiProperty({ example: true, description: 'Trạng thái active' })
+  @IsBoolean()
+  is_active: boolean;
+}
+
+export class SuaNpcSpawnRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của NPC spawn cần sửa' })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 1, description: 'ID map mới (nếu muốn chuyển map)' })
+  @IsInt()
+  map_id: number;
+
+  @ApiProperty({ example: 15.0, description: 'Tọa độ X mới' })
+  @IsNumber()
+  x: number;
+
+  @ApiProperty({ example: 9.1, description: 'Tọa độ Y mới' })
+  @IsNumber()
+  y: number;
+
+  @ApiProperty({ example: false, description: 'Trạng thái active mới' })
+  @IsBoolean()
+  is_active: boolean;
+}
+
+export class XoaNpcSpawnRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của NPC spawn cần xóa' })
+  @Type(() => Number)
+  @IsInt()
+  id: number;
+}
+
+// ===== NPC SHOP ITEM =====
+
+export enum LoaiTien {
+  VANG = 'VANG',
+  NGOC = 'NGOC',
+}
+
+export enum TabShop {
+  AO_QUAN  = 'AO_QUAN',
+  PHU_KIEN = 'PHU_KIEN',
+  DAC_BIET = 'DAC_BIET',
+}
+
+export class GetShopTheoNpcRequestDto {
+  @ApiProperty({ example: 5, description: 'ID của NPC base cần lấy shop' })
+  @Type(() => Number)
+  @IsInt()
+  npc_base_id: number;
+}
+
+export class GetShopTheoNpcResponseDto {
+  @ApiProperty({ type: () => [NpcShopItemDto] })
+  items: NpcShopItemDto[];
+}
+
+export class ThemShopItemRequestDto {
+  @ApiProperty({ example: 5 })
+  @IsInt()
+  npc_base_id: number;
+
+  @ApiProperty({ example: 2, description: 'ID của item base' })
+  @IsInt()
+  item_base_id: number;  // ← thay tenItem
+
+  @ApiProperty({ example: 1000 })
+  @IsNumber()
+  gia: number;
+
+  @ApiProperty({ example: LoaiTien.NGOC, enum: LoaiTien })
+  @IsEnum(LoaiTien)
+  loaiTien: string;
+
+  @ApiProperty({ example: TabShop.DAC_BIET, enum: TabShop })
+  @IsEnum(TabShop)
+  tab: string;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  is_active: boolean;
+}
+
+export class SuaShopItemRequestDto {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 2 })
+  @IsInt()
+  item_base_id: number;  // ← thay tenItem
+
+  @ApiProperty({ example: 2000 })
+  @IsNumber()
+  gia: number;
+
+  @ApiProperty({ example: LoaiTien.VANG, enum: LoaiTien })
+  @IsEnum(LoaiTien)
+  loaiTien: string;
+
+  @ApiProperty({ example: TabShop.DAC_BIET, enum: TabShop })
+  @IsEnum(TabShop)
+  tab: string;
+
+  @ApiProperty({ example: false })
+  @IsBoolean()
+  is_active: boolean;
+}
+
+export class NpcShopItemDto {
+  @ApiProperty({ example: 1 })
+  id: number;
+
+  @ApiProperty({ example: 5 })
+  npc_base_id: number;
+
+  @ApiProperty({ example: 'admin_thanhle' })
+  ten_npc: string;
+
+  @ApiProperty({ example: 2 })
+  item_base_id: number;  // ← thay tenItem
+
+  @ApiProperty({ example: 'Bông tai Porata' })
+  ten_item: string;
+
+  @ApiProperty({ example: 'bongtaic1' })
+  ma_item: string;
+
+  @ApiProperty({ example: 1000 })
+  gia: number;
+
+  @ApiProperty({ example: 'NGOC', enum: LoaiTien })
+  loaiTien: string;
+
+  @ApiProperty({ example: 'DAC_BIET', enum: TabShop })
+  tab: string;
+
+  @ApiProperty({ example: true })
+  is_active: boolean;
+}
+
+export class XoaShopItemRequestDto {
+  @ApiProperty({ example: 1, description: 'ID của shop item cần xóa' })
+  @Type(() => Number)
+  @IsInt()
+  id: number;
+}
+
+// ===== ITEM BASE =====
+
+export class ItemBaseDto {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 'Bông tai Porata' })
+  @IsString()
+  ten: string;
+
+  @ApiProperty({ example: 'bongtaic1' })
+  @IsString()
+  ma: string;
+}
+
+export class GetAllItemBaseResponseDto {
+  @ApiProperty({ type: () => [ItemBaseDto] })
+  items: ItemBaseDto[];
+}
+
+export class ThemItemBaseRequestDto {
+  @ApiProperty({ example: 'Bông tai Porata', description: 'Tên item — phải khớp với TEN_TO_INFO client' })
+  @IsString()
+  ten: string;
+
+  @ApiProperty({ example: 'bongtaic1', description: 'Mã định danh unique' })
+  @IsString()
+  ma: string;
+}
+
+export class SuaItemBaseRequestDto {
+  @ApiProperty({ example: 1 })
+  @IsInt()
+  id: number;
+
+  @ApiProperty({ example: 'Bông tai Porata' })
+  @IsString()
+  ten: string;
+
+  @ApiProperty({ example: 'bongtaic1' })
+  @IsString()
+  ma: string;
+}
+
+export class XoaItemBaseRequestDto {
+  @ApiProperty({ example: 1, description: 'ID item base cần xóa' })
+  @Type(() => Number)
+  @IsInt()
+  id: number;
+}

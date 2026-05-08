@@ -1,0 +1,509 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: nro-test-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "Thang259@"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "Thang259@", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: nro-test-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: jukaza
+      RABBITMQ_DEFAULT_PASS: "Thang259@"
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  nats:
+    image: nats:2-alpine
+    container_name: nro-test-nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    volumes:
+      - nats_data:/data
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: nro-test-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: "Thang259@"
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: nro-test-postgres
+    environment:
+      POSTGRES_USER: jukaza
+      POSTGRES_PASSWORD: "Thang259@"
+      POSTGRES_DB: admin_db
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jukaza -d admin_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    container_name: nro-test-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: jukaza
+      MONGO_INITDB_ROOT_PASSWORD: "Thang259@"
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "--username",
+          "jukaza",
+          "--password",
+          "Thang259@",
+          "--authenticationDatabase",
+          "admin",
+          "--eval",
+          "db.adminCommand('ping').ok"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ../dragonboy-auth-service
+    container_name: nro-test-auth-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: auth_db
+      PORT: 3001
+      AUTH_URL: "0.0.0.0:50051"
+      USER_URL: "user-service:50052"
+      PAY_URL: "pay-service:50055"
+      JWT_SECRET: "Thang259@"
+      RABBIT_SERVICE: RABBIT_EMAIL_SERVICE
+      RABBIT_URL: "amqp://jukaza:Thang259%40@rabbitmq:5672"
+      RABBIT_QUEUE: email_queue
+      RABBIT_USER_SERVICE: RABBIT_USER_SERVICE
+      RABBIT_USER_QUEUE: user_queue
+      REDIS_URL: "redis://:Thang259%40@redis:6379"
+      NAME_SPACE_CACHE_KEY: auth
+      GOOGLE_CLIENT_ID: local-google-client
+      GOOGLE_GAME_CLIENT_ID: local-google-game-client
+    ports:
+      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:50051:50051"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  user-service:
+    build:
+      context: ../dragonboy-user-service
+    container_name: nro-test-user-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: user_db
+      USER_URL: "0.0.0.0:50052"
+      DETU_URL: "disciple-service:50054"
+      PAY_URL: "pay-service:50055"
+      REDIS_URL: "redis://:Thang259%40@redis:6379"
+      NAME_SPACE_CACHE_KEY: user
+      PORT: 3004
+      RABBIT_SERVICE: RABBIT_USER_SERVICE
+      RABBIT_URL: "amqp://jukaza:Thang259%40@rabbitmq:5672"
+      RABBIT_QUEUE: user_queue
+    ports:
+      - "127.0.0.1:3004:3004"
+      - "127.0.0.1:50052:50052"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  item-service:
+    build:
+      context: ../dragonboy-item-service
+    container_name: nro-test-item-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: item_db
+      PORT: 3003
+      ITEM_URL: "0.0.0.0:50053"
+    ports:
+      - "127.0.0.1:3003:3003"
+      - "127.0.0.1:50053:50053"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  disciple-service:
+    build:
+      context: ../dragonboy-disciple-service
+    container_name: nro-test-disciple-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: detu_db
+      PORT: 3002
+      DETU_URL: "0.0.0.0:50054"
+    ports:
+      - "127.0.0.1:3002:3002"
+      - "127.0.0.1:50054:50054"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pay-service:
+    build:
+      context: ../dragonboy-pay-service
+    container_name: nro-test-pay-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: pay_db
+      PORT: 3005
+      PAY_URL: "0.0.0.0:50055"
+      TELEGRAM_BOT_TOKEN: disabled
+      TELEGRAM_CHAT_ID: disabled
+      WEBHOOK_KEY: "Thang259@"
+    ports:
+      - "127.0.0.1:3005:3005"
+      - "127.0.0.1:50055:50055"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin-service:
+    build:
+      context: ../dragonboy-admin-service
+    container_name: nro-test-admin-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: admin_mysql_db
+      DB_HOST_POSTGRE: postgres
+      DB_PORT_POSTGRE: 5432
+      DB_USER_POSTGRE: jukaza
+      DB_PASS_POSTGRE: "Thang259@"
+      DB_NAME_POSTGRE: admin_db
+      PORT: 3006
+      AUTH_URL: "auth-service:50051"
+      PAY_URL: "pay-service:50055"
+      ADMIN_URL: "0.0.0.0:50056"
+      TELEGRAM_BOT_TOKEN: disabled
+      TELEGRAM_CHAT_ID: disabled
+      REDIS_URL: "redis://:Thang259%40@redis:6379"
+      NAME_SPACE_CACHE_KEY: admin
+      DOMAIN_BACKEND: "http://127.0.0.1:3000"
+      RABBIT_SERVICE: RABBIT_ADMIN_SERVICE
+      RABBIT_URL: "amqp://jukaza:Thang259%40@rabbitmq:5672"
+      RABBIT_QUEUE: admin_queue
+      DISCORD_WEBHOOK_URL: disabled
+    ports:
+      - "127.0.0.1:3006:3006"
+      - "127.0.0.1:50056:50056"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  social-network-service:
+    build:
+      context: ../dragonboy-social-network-service
+    container_name: nro-test-social-network-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: social_db
+      PORT: 3007
+      SOCIAL_URL: "0.0.0.0:50057"
+      AUTH_URL: "auth-service:50051"
+    ports:
+      - "127.0.0.1:3007:3007"
+      - "127.0.0.1:50057:50057"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  game-data-service:
+    build:
+      context: ../dragonboy-game-data-service
+    container_name: nro-test-game-data-service
+    profiles: ["app"]
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: jukaza
+      DB_PASS: "Thang259@"
+      DB_NAME: game_data_db
+      PORT: 3009
+      GAME_DATA_URL: "0.0.0.0:50059"
+    ports:
+      - "127.0.0.1:3009:3009"
+      - "127.0.0.1:50059:50059"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  queue-service:
+    build:
+      context: ../dragonboy-queue-service
+    container_name: nro-test-queue-service
+    profiles: ["app"]
+    environment:
+      MAIL_USER: disabled@example.com
+      MAIL_PASS: disabled
+      RABBIT_SERVICE: RABBIT_EMAIL_SERVICE
+      RABBIT_URL: "amqp://jukaza:Thang259%40@rabbitmq:5672"
+      RABBIT_QUEUE: email_queue
+      ITEM_URL: "item-service:50053"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  game-service:
+    build:
+      context: ../dragonboy-game-service
+    container_name: nro-test-game-service
+    profiles: ["app"]
+    environment:
+      JWT_SECRET: "Thang259@"
+      PORT: 3010
+      RABBIT_SERVICE: RABBIT_GAME_SERVICE
+      RABBIT_URL: "amqp://jukaza:Thang259%40@rabbitmq:5672"
+      RABBIT_QUEUE: game_queue
+      RABBIT_GAME_SERVICE: RABBIT_GAME_SERVICE
+      RABBIT_GAME_QUEUE: game_queue
+      REDIS_URL: "redis://:Thang259%40@redis:6379"
+      NAME_SPACE_CACHE_KEY: game
+      NATS_URL: "nats://nats:4222"
+      USER_URL: "user-service:50052"
+    ports:
+      - "3010:3010"
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: ../dragonboy-api-gateway
+    container_name: nro-test-api-gateway
+    profiles: ["app"]
+    environment:
+      JWT_SECRET: "Thang259@"
+      TELEGRAM_BOT_TOKEN: disabled
+      TELEGRAM_CHAT_ID: disabled
+      ADMIN_TEST: jukaza
+      API_GATEWAY_URL: "http://127.0.0.1:3000"
+      WEB_USER_URL: "http://127.0.0.1:3107"
+      WEB_ADMIN_URL: "http://127.0.0.1:3108"
+      WEB_USER_URL_DEV: "http://127.0.0.1:3107"
+      HOST: "127.0.0.1"
+      PORT: 3000
+      AUTH_URL: "auth-service:50051"
+      USER_URL: "user-service:50052"
+      ITEM_URL: "item-service:50053"
+      DETU_URL: "disciple-service:50054"
+      PAY_URL: "pay-service:50055"
+      ADMIN_URL: "admin-service:50056"
+      SOCIAL_URL: "social-network-service:50057"
+      GAME_DATA_URL: "game-data-service:50059"
+      REDIS_URL: "redis://:Thang259%40@redis:6379"
+      NAME_SPACE_CACHE_KEY: gateway
+      TITTLE_SWAGGER: "Ngoc Rong Online API"
+      CONTENT_SWAGGER: "Test API"
+      VERSION_SWAGGER: "0.0.0-test"
+      ENDPOINT_SWAGGER: "api-docs"
+      HEADER_POST_PATCH: "x-http-method-override"
+      JAEGER_PORT: 16686
+      JAEGER_CONNECT_PORT: 6831
+      JAEGER_CONNECT_HOST: jaeger
+      RABBIT_ADMIN_PORT: 15672
+      REDISINSIGHT_PORT: 5540
+      ROLES_KEY: roles
+      PHP_ADMIN_PORT: 8081
+      ADMINER_PORT: 8080
+      SERVER_DASHBOARD_URL: "127.0.0.1:3000"
+      MONGODB_URL: "mongodb://jukaza:Thang259%40@mongo:27017/nro_logs?authSource=admin"
+      MONGO_MANAGER_URL: "127.0.0.1:27017"
+      OPENAI_CLIENT: OPENAI_CLIENT
+      OPENAI_API_KEY: disabled
+      MODEL_AI_GPT: disabled
+      TRAIN_AI_GPT: disabled
+      MODEL_AI_GEMINI: disabled
+      TRAIN_AI_GEMINI: disabled
+      GEMINI_API_KEY: disabled
+      LLM_PROVIDER: disabled
+      PGADMIN_URL: "http://127.0.0.1:5050"
+      NGROK_URL: ""
+      RABBIT_SERVICE: RABBIT_EMAIL_SERVICE
+      RABBIT_URL: "amqp://jukaza:Thang259%40@rabbitmq:5672"
+      RABBIT_QUEUE: email_queue
+      RABBIT_GAME_SERVICE: RABBIT_GAME_SERVICE
+      RABBIT_GAME_QUEUE: game_queue
+      DISCORD_CIRCUIT_BOT_WEBHOOK_URL: disabled
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  game-service-go:
+    build:
+      context: ../dragonboy-game-service-go
+    container_name: nro-test-game-service-go
+    profiles: ["app"]
+    environment:
+      HTTP_PORT: 3011
+      REDIS_URL: "redis://:Thang259%40@redis:6379"
+      JWT_SECRET: "Thang259@"
+      LOG_LEVEL: info
+      USE_NATS: "true"
+      NATS_URL: "nats://nats:4222"
+      TICK_RATE: 20
+    ports:
+      - "3011:3011"
+    depends_on:
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../dragonboy-web
+      args:
+        BACKEND_URL: "http://api-gateway:3000"
+        NEXT_PUBLIC_BACKEND_URL: "http://160.191.175.58/gateway"
+    container_name: nro-test-web
+    profiles: ["app"]
+    environment:
+      PORT: 3107
+      BACKEND_URL: "http://api-gateway:3000"
+      NEXT_PUBLIC_BACKEND_URL: "http://127.0.0.1:3000"
+    ports:
+      - "127.0.0.1:3107:3107"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+  web-cms:
+    build:
+      context: ../dragonboy-web-cms
+      args:
+        NEXT_PUBLIC_BACKEND_URL: "http://160.191.175.58/gateway"
+    container_name: nro-test-web-cms
+    profiles: ["app"]
+    environment:
+      PORT: 3108
+      NEXT_PUBLIC_BACKEND_URL: "http://127.0.0.1:3000"
+    ports:
+      - "127.0.0.1:3108:3108"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  rabbitmq_data:
+  nats_data:
+  mysql_data:
+  postgres_data:
+  mongo_data:

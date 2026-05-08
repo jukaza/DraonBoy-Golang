@@ -1,0 +1,19 @@
+CREATE DATABASE IF NOT EXISTS auth_db;
+CREATE DATABASE IF NOT EXISTS user_db;
+CREATE DATABASE IF NOT EXISTS item_db;
+CREATE DATABASE IF NOT EXISTS detu_db;
+CREATE DATABASE IF NOT EXISTS pay_db;
+CREATE DATABASE IF NOT EXISTS game_data_db;
+CREATE DATABASE IF NOT EXISTS social_db;
+CREATE DATABASE IF NOT EXISTS admin_mysql_db;
+
+CREATE USER IF NOT EXISTS 'jukaza'@'%' IDENTIFIED BY 'Thang259@';
+GRANT ALL PRIVILEGES ON auth_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON user_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON item_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON detu_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON pay_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON game_data_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON social_db.* TO 'jukaza'@'%';
+GRANT ALL PRIVILEGES ON admin_mysql_db.* TO 'jukaza'@'%';
+FLUSH PRIVILEGES;
